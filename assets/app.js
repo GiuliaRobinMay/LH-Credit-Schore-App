@@ -1,7 +1,9 @@
 /* ==================================================================
    Lesko Help — Credit Score Coach
    Everything runs and stays in this browser. No server, no tracking.
-   The estimate uses FICO's published factor weights (35/30/15/10/10)
+   The estimate uses FICO's published factor weights (35/30/15/10/10),
+   with sub-weights for what FICO says matters inside each factor
+   (recency/severity of lates, per-card utilization, loan paydown…),
    over self-reported answers — an educational range, not a credit pull.
    ================================================================== */
 
@@ -73,6 +75,38 @@
 
   var state = load();
 
+  /* ============================================================= TABS */
+
+  var TABS = ["estimate", "plan", "progress", "free", "privacy"];
+
+  function switchTab(name) {
+    if (TABS.indexOf(name) < 0) name = "estimate";
+    TABS.forEach(function (t) {
+      var on = t === name;
+      $("tab-" + t).classList.toggle("active", on);
+      $("tab-" + t).setAttribute("aria-selected", on ? "true" : "false");
+      $("panel-" + t).classList.toggle("active", on);
+    });
+    if (history.replaceState) history.replaceState(null, "", "#" + name);
+  }
+
+  function initTabs() {
+    TABS.forEach(function (t) {
+      $("tab-" + t).addEventListener("click", function () { switchTab(t); });
+    });
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest("a.tablink");
+      if (!a) return;
+      ev.preventDefault();
+      switchTab(a.dataset.tab);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    window.addEventListener("hashchange", function () {
+      switchTab(location.hash.replace("#", ""));
+    });
+    switchTab(location.hash.replace("#", "") || "estimate");
+  }
+
   /* ======================================================= ESTIMATOR */
 
   var BANDS = [
@@ -83,126 +117,226 @@
     { min: 800, max: 850, name: "Exceptional", color: "#2e9e5b" }
   ];
 
+  /* Answers: question id -> option index (array of values for multi). */
+  var ans = {};
+
+  function pick(qid) {
+    var q = byId[qid];
+    return (q && ans[qid] != null) ? q.opts[ans[qid]] : null;
+  }
+  function code(qid)  { var o = pick(qid); return o ? (o.code != null ? o.code : null) : null; }
+  function val(qid)   { var o = pick(qid); return o ? o.v : null; }
+  function yes()      { return code("has") === "yes"; }
+  function hasCards() { return code("cards") !== "c0"; }
+  function everLate() { return code("late") !== "never"; }
+
+  /* Modeled on the standard ten-question US estimators (e.g. myFICO's),
+     expanded with the sub-factors FICO documents: recency & severity of
+     lates, collections, public records, per-card utilization, and
+     installment paydown. Coach questions shape the plan, not the score. */
   var QUESTIONS = [
     {
-      id: "has", num: "Q1",
+      id: "has",
       title: "Do you have any credit accounts in your name?",
       help: "Credit cards or loans, open now or in the past.",
       pills: true,
       opts: [
-        { v: "yes", label: "Yes" },
-        { v: "no",  label: "No — never had any" }
+        { code: "yes", label: "Yes" },
+        { code: "no",  label: "No — never had any" }
       ]
     },
     {
-      id: "payment", num: "Q2", weight: 35, bar: "Payment history",
-      title: "Have you been late on a payment (30+ days)?",
-      help: "The single biggest ingredient — 35% of the recipe.",
+      id: "cards", when: yes,
+      title: "How many credit cards do you have open?",
+      help: "Bank cards and store cards both count.",
+      pills: true,
       opts: [
-        { v: 1.0,  label: "Never — always on time" },
-        { v: 0.8,  label: "Once, more than a year ago" },
-        { v: 0.5,  label: "Once or twice in the past year" },
-        { v: 0.3,  label: "Several times in the past two years" },
-        { v: 0.15, label: "I have an unpaid collection or charge-off" },
-        { v: 0.05, label: "Bankruptcy or foreclosure in the past 7 years" }
+        { code: "c0", mix: 0.4,  label: "None" },
+        { code: "c1", mix: 0.8,  label: "1" },
+        { code: "c2", mix: 1.0,  label: "2–4" },
+        { code: "c5", mix: 0.9,  label: "5 or more" }
       ]
     },
     {
-      id: "util", num: "Q3", weight: 30, bar: "Amounts owed",
-      title: "How much of your card limits are you using?",
-      help: "All card balances ÷ all card limits. A guess is fine.",
+      id: "oldest", when: yes,
+      title: "How long ago did you open your very first credit account?",
+      help: "Card or loan — the age of your file matters.",
+      opts: [
+        { v: 0.15, label: "Under a year ago" },
+        { v: 0.3,  label: "1–2 years ago" },
+        { v: 0.5,  label: "3–5 years ago" },
+        { v: 0.7,  label: "6–9 years ago" },
+        { v: 0.85, label: "10–14 years ago" },
+        { v: 0.95, label: "15–19 years ago" },
+        { v: 1.0,  label: "20+ years ago" }
+      ]
+    },
+    {
+      id: "newest", when: yes,
+      title: "When did you last open a new account?",
+      help: "New accounts lower your average age for a while.",
+      opts: [
+        { len: 0.5,  nc: 0.5, label: "Within the last 3 months" },
+        { len: 0.65, nc: 0.7, label: "3–12 months ago" },
+        { len: 0.85, nc: 0.9, label: "1–3 years ago" },
+        { len: 1.0,  nc: 1.0, label: "More than 3 years ago" }
+      ]
+    },
+    {
+      id: "late", when: yes,
+      title: "Ever paid a credit account 30+ days late?",
+      help: "The biggest single ingredient starts here.",
+      opts: [
+        { code: "never", v: 1.0,  label: "Never — always on time" },
+        { code: "once",  v: 0.7,  label: "Once" },
+        { code: "few",   v: 0.45, label: "Two or three times" },
+        { code: "many",  v: 0.2,  label: "More than that" }
+      ]
+    },
+    {
+      id: "lateRecent", when: function () { return yes() && everLate() && ans.late != null; },
+      title: "How recent was the latest late payment?",
+      help: "Recent lates hurt far more than old ones.",
+      opts: [
+        { v: 0.15, label: "Within the last 6 months" },
+        { v: 0.45, label: "6 months – 2 years ago" },
+        { v: 0.8,  label: "2–7 years ago" },
+        { v: 1.0,  label: "More than 7 years ago" }
+      ]
+    },
+    {
+      id: "lateSev", when: function () { return yes() && everLate() && ans.late != null; },
+      title: "How late did it get, at the worst?",
+      opts: [
+        { v: 0.75, label: "About 30 days" },
+        { v: 0.45, label: "60–90 days" },
+        { v: 0.2,  label: "90+ days, or a repossession" }
+      ]
+    },
+    {
+      id: "coll", when: yes,
+      title: "Any accounts in collections or charged off?",
+      opts: [
+        { code: "none",   v: 1.0,  label: "None" },
+        { code: "paid",   v: 0.55, label: "Yes — paid or settled" },
+        { code: "unpaid", v: 0.15, label: "Yes — still unpaid" }
+      ]
+    },
+    {
+      id: "public", when: yes,
+      title: "Bankruptcy or foreclosure on your record?",
+      help: "They fall off after 7–10 years, fading as they age.",
+      opts: [
+        { v: 1.0, label: "No" },
+        { v: 0.5, label: "Yes — more than 4 years ago" },
+        { v: 0.3, label: "Yes — 2–4 years ago" },
+        { v: 0.1, label: "Yes — within the last 2 years" }
+      ]
+    },
+    {
+      id: "util", when: function () { return yes() && ans.cards != null && hasCards(); },
+      title: "All card balances ÷ all card limits ≈ ?",
+      help: "Your overall “utilization.” A guess is fine.",
       opts: [
         { v: 1.0,  label: "Under 10%" },
         { v: 0.85, label: "10–29%" },
         { v: 0.55, label: "30–49%" },
         { v: 0.3,  label: "50–74%" },
-        { v: 0.1,  label: "75% or more — close to maxed" },
-        { v: 0.55, label: "I don’t have credit cards", nocards: true }
+        { v: 0.1,  label: "75% or more — close to maxed" }
       ]
     },
     {
-      id: "age", num: "Q4", weight: 15, bar: "Length of history",
-      title: "How old is your oldest credit account?",
+      id: "maxed", when: function () { return yes() && ans.cards != null && hasCards(); },
+      title: "Is any single card above 90% of its limit?",
+      help: "One maxed card stings even when the rest are low.",
+      pills: true,
       opts: [
-        { v: 0.25, label: "Under 2 years" },
-        { v: 0.45, label: "2–4 years" },
-        { v: 0.7,  label: "5–8 years" },
-        { v: 0.85, label: "9–14 years" },
-        { v: 1.0,  label: "15+ years" }
+        { v: 1.0,  label: "No" },
+        { v: 0.55, label: "One" },
+        { v: 0.25, label: "Several" }
       ]
     },
     {
-      id: "newcredit", num: "Q5", weight: 10, bar: "New credit",
-      title: "Credit applications in the last 12 months?",
-      help: "Times a lender did a “hard pull” — cards, loans, financing.",
+      id: "loanbal", when: yes,
+      title: "Your loans — how much is still owed vs. what you borrowed?",
+      help: "Car, student, personal loans. Paying them down counts.",
+      opts: [
+        { code: "noloan", v: 0.85, label: "I don’t have loans" },
+        { v: 1.0,  label: "Mostly paid off — under a third left" },
+        { v: 0.7,  label: "About half left" },
+        { v: 0.5,  label: "Most of it still owed" }
+      ]
+    },
+    {
+      id: "inq", when: yes,
+      title: "How many times did you apply for credit in the last 12 months?",
+      help: "Times a lender did a “hard pull.” Checking your own score never counts.",
       pills: true,
       opts: [
         { v: 1.0,  label: "None" },
         { v: 0.85, label: "1" },
         { v: 0.6,  label: "2–3" },
-        { v: 0.3,  label: "4 or more" }
+        { v: 0.35, label: "4–6" },
+        { v: 0.15, label: "7 or more" }
       ]
     },
     {
-      id: "mix", num: "Q6", weight: 10, bar: "Credit mix", multi: true,
+      id: "types", when: yes, multi: true,
       title: "Which types of credit do you have?",
       help: "Tick all that apply — variety counts a little (10%).",
       opts: [
-        { v: "card",     label: "Credit card(s)" },
-        { v: "auto",     label: "Car loan" },
-        { v: "student",  label: "Student loan" },
-        { v: "mortgage", label: "Mortgage" },
-        { v: "personal", label: "Personal or other loan" }
+        { code: "card",     label: "Credit card(s)" },
+        { code: "auto",     label: "Car loan" },
+        { code: "student",  label: "Student loan" },
+        { code: "mortgage", label: "Mortgage" },
+        { code: "personal", label: "Personal or other loan" }
+      ]
+    },
+    {
+      id: "payfull", coach: true, when: function () { return yes() && ans.cards != null && hasCards(); },
+      title: "Cards: do you pay in full or carry a balance?",
+      help: "Doesn’t change the estimate — it sharpens your plan.",
+      opts: [
+        { code: "full",   label: "In full, every month" },
+        { code: "some",   label: "I carry some most months" },
+        { code: "lot",    label: "I carry a lot" },
+        { code: "varies", label: "It varies" }
+      ]
+    },
+    {
+      id: "autopay", coach: true, when: yes,
+      title: "Is autopay set up for at least the minimums?",
+      help: "Doesn’t change the estimate — it sharpens your plan.",
+      pills: true,
+      opts: [
+        { code: "all",  label: "Yes, on everything" },
+        { code: "some", label: "On some things" },
+        { code: "no",   label: "No" }
+      ]
+    },
+    {
+      id: "reports", coach: true, when: yes,
+      title: "Checked your free credit reports in the past year?",
+      help: "Doesn’t change the estimate — it sharpens your plan.",
+      pills: true,
+      opts: [
+        { code: "yes",     label: "Yes" },
+        { code: "no",      label: "No" },
+        { code: "unknown", label: "Didn’t know they’re free" }
       ]
     }
   ];
 
-  var answers = { has: "yes", mix: [] };
+  var byId = {};
+  QUESTIONS.forEach(function (q) { byId[q.id] = q; });
 
-  function renderQuestions() {
-    var html = QUESTIONS.map(function (q) {
-      var opts = q.opts.map(function (o, i) {
-        var type = q.multi ? "checkbox" : "radio";
-        return '<label class="opt"><input type="' + type + '" name="' + q.id +
-          '" value="' + (q.multi ? o.v : i) + '"' +
-          (q.id === "has" && o.v === "yes" ? " checked" : "") +
-          "><span>" + o.label + "</span></label>";
-      }).join("");
-      return '<div class="q-card" id="qc-' + q.id + '">' +
-        "<h3><span class='q-num'>" + q.num + "</span>" + q.title + "</h3>" +
-        (q.help ? '<p class="q-help">' + q.help + "</p>" : "") +
-        '<div class="opts' + (q.pills ? " pills" : "") + '">' + opts + "</div></div>";
-    }).join("");
-    $("quizForm").innerHTML = html;
+  function flow() {
+    return QUESTIONS.filter(function (q) { return !q.when || q.when(); });
   }
 
-  function readAnswers() {
-    answers = { has: "yes", mix: [] };
-    QUESTIONS.forEach(function (q) {
-      var inputs = document.querySelectorAll('input[name="' + q.id + '"]');
-      if (q.multi) {
-        answers.mix = [];
-        inputs.forEach(function (inp) { if (inp.checked) answers.mix.push(inp.value); });
-      } else {
-        inputs.forEach(function (inp) {
-          if (inp.checked) {
-            var opt = q.opts[Number(inp.value)];
-            if (q.id === "has") answers.has = opt.v;
-            else { answers[q.id] = opt.v; if (opt.nocards) answers.noCards = true; }
-          }
-        });
-      }
-    });
-    // highlight selected options
-    document.querySelectorAll(".opt").forEach(function (l) {
-      l.classList.toggle("on", l.querySelector("input").checked);
-    });
-  }
-
-  function mixScore() {
-    var n = answers.mix.length;
-    if (answers.noCards && n === 0) return 0.3;
-    return n === 0 ? 0.3 : n === 1 ? 0.55 : n === 2 ? 0.75 : 1.0;
+  function typesScore() {
+    var n = (ans.types || []).length;
+    return n === 0 ? 0.3 : n === 1 ? 0.55 : n === 2 ? 0.75 : n === 3 ? 0.9 : 1.0;
   }
 
   function bandFor(score) {
@@ -212,18 +346,36 @@
   }
 
   function computeEstimate() {
-    var core = ["payment", "util", "age", "newcredit"];
-    var missing = core.filter(function (k) { return answers[k] == null; });
-    if (missing.length) return { pending: core.length - missing.length, total: core.length };
-    var f = {
-      payment: answers.payment,
-      util: answers.util,
-      age: answers.age,
-      newcredit: answers.newcredit,
-      mix: mixScore()
-    };
-    var pct = 0.35 * f.payment + 0.30 * f.util + 0.15 * f.age +
-              0.10 * f.newcredit + 0.10 * f.mix;
+    if (!yes()) return null;
+    var scoring = flow().filter(function (q) { return !q.coach && !q.multi && q.id !== "has"; });
+    var answered = scoring.filter(function (q) { return ans[q.id] != null; });
+    if (answered.length < scoring.length)
+      return { pending: answered.length, total: scoring.length };
+
+    var noCards = !hasCards();
+    var payment =
+      0.35 * val("late") +
+      0.20 * (everLate() ? val("lateRecent") : 1) +
+      0.15 * (everLate() ? val("lateSev") : 1) +
+      0.15 * val("coll") +
+      0.15 * val("public");
+    var amounts =
+      0.60 * (noCards ? 0.55 : val("util")) +
+      0.25 * (noCards ? 0.75 : val("maxed")) +
+      0.15 * val("loanbal");
+    var length =
+      0.65 * val("oldest") +
+      0.35 * pick("newest").len;
+    var newcredit =
+      0.70 * val("inq") +
+      0.30 * pick("newest").nc;
+    var mix =
+      0.70 * typesScore() +
+      0.30 * pick("cards").mix;
+
+    var f = { payment: payment, amounts: amounts, length: length, newcredit: newcredit, mix: mix };
+    var pct = 0.35 * payment + 0.30 * amounts + 0.15 * length +
+              0.10 * newcredit + 0.10 * mix;
     var mid = Math.round(300 + 550 * pct);
     return {
       mid: mid,
@@ -232,6 +384,110 @@
       factors: f,
       band: bandFor(mid)
     };
+  }
+
+  /* --------------------------------------------------------- carousel */
+
+  var qIndex = 0;          // position in flow(); flow().length means "done"
+
+  function clampIndex() {
+    var len = flow().length;
+    if (qIndex > len) qIndex = len;
+    if (qIndex < 0) qIndex = 0;
+  }
+
+  function cardHTML(q) {
+    var opts = q.opts.map(function (o, i) {
+      var type = q.multi ? "checkbox" : "radio";
+      var checked = q.multi
+        ? (ans[q.id] || []).indexOf(o.code) >= 0
+        : ans[q.id] === i;
+      return '<label class="opt' + (checked ? " on" : "") + '"><input type="' + type +
+        '" name="' + q.id + '" value="' + (q.multi ? o.code : i) + '"' +
+        (checked ? " checked" : "") + "><span>" + o.label + "</span></label>";
+    }).join("");
+    return '<div class="q-card">' +
+      "<h3>" + q.title + "</h3>" +
+      (q.help ? '<p class="q-help">' + q.help + "</p>" : "") +
+      '<div class="opts' + (q.pills ? " pills" : "") + '">' + opts + "</div></div>";
+  }
+
+  function doneHTML() {
+    var noCredit = !yes();
+    return '<div class="q-card q-done">' +
+      "<h3>" + (noCredit
+        ? "No credit file yet — and that’s fixable, for free."
+        : "That’s everything!") + "</h3>" +
+      '<p class="q-help">' + (noCredit
+        ? "Your starter plan is on this page — five free steps to your first score. Your coaching cards are in the Action plan tab."
+        : "Your estimated range is ready, and your answers have been turned into a personal plan in the Action plan tab.") + "</p>" +
+      '<div class="done-actions">' +
+        '<a href="#plan" class="btn tablink" data-tab="plan">See my action plan &rarr;</a>' +
+      "</div></div>";
+  }
+
+  function renderQuiz(dir) {
+    clampIndex();
+    var fl = flow(), len = fl.length;
+    var stage = $("quizStage");
+    var done = qIndex >= len;
+    var q = done ? null : fl[qIndex];
+
+    stage.innerHTML = done ? doneHTML() : cardHTML(q);
+    var card = stage.firstChild;
+    if (dir) card.classList.add(dir === "back" ? "slide-prev" : "slide-next");
+
+    // until the first answer the flow hasn't branched, so skip the total
+    var showTotal = ans.has != null;
+    $("quizCount").textContent = done ? "All done ✓" :
+      "Question " + (qIndex + 1) + (showTotal ? " of " + len : "");
+    $("quizProgress").style.width =
+      Math.round((done ? len : qIndex) / len * 100) + "%";
+
+    $("quizBack").disabled = qIndex === 0;
+    $("quizNext").hidden = done;
+    $("quizNext").textContent = (qIndex === len - 1 && showTotal) ? "Done ✓" : "Next →";
+  }
+
+  var advanceTimer = null;
+
+  function goNext() {
+    var fl = flow();
+    if (qIndex >= fl.length) return;
+    var q = fl[qIndex];
+    if (!q.multi && ans[q.id] == null) {
+      toast("Pick one — an honest guess is fine");
+      return;
+    }
+    qIndex += 1;
+    renderQuiz("next");
+  }
+
+  function onQuizChange(ev) {
+    var inp = ev.target;
+    var fl = flow();
+    if (qIndex >= fl.length) return;
+    var q = fl[qIndex];
+    if (inp.name !== q.id) return;
+
+    if (q.multi) {
+      var set = [];
+      $("quizStage").querySelectorAll("input:checked").forEach(function (i) { set.push(i.value); });
+      ans[q.id] = set;
+      $("quizStage").querySelectorAll(".opt").forEach(function (l) {
+        l.classList.toggle("on", l.querySelector("input").checked);
+      });
+    } else {
+      ans[q.id] = Number(inp.value);
+      $("quizStage").querySelectorAll(".opt").forEach(function (l) {
+        l.classList.toggle("on", l.querySelector("input").checked);
+      });
+      // branching may add/remove questions after this one
+      clampIndex();
+      clearTimeout(advanceTimer);
+      advanceTimer = setTimeout(goNext, 320);
+    }
+    renderEstimate();
   }
 
   /* ------------------------------------------------------------ gauge */
@@ -276,30 +532,34 @@
         segs + needle +
         '<text x="16"  y="164" font-size="11" fill="#8a93a8" font-family="ui-monospace,monospace">300</text>' +
         '<text x="258" y="164" font-size="11" fill="#8a93a8" font-family="ui-monospace,monospace">850</text>' +
-        '<text x="150" y="120" text-anchor="middle" class="gauge-num" fill="#16223f">' + num + "</text>" +
+        '<text x="150" y="120" text-anchor="middle" class="gauge-num" fill="#16223f" paint-order="stroke" stroke="#fffefa" stroke-width="7" stroke-linejoin="round">' + num + "</text>" +
         '<text x="150" y="140" text-anchor="middle" class="gauge-sub" fill="#4a5570">' + sub + "</text>" +
       "</svg>";
   }
 
+  var FACTOR_LABELS = [
+    { key: "payment",   label: "Payment history",   weight: 35 },
+    { key: "amounts",   label: "Amounts owed",      weight: 30 },
+    { key: "length",    label: "Length of history", weight: 15 },
+    { key: "newcredit", label: "New credit",        weight: 10 },
+    { key: "mix",       label: "Credit mix",        weight: 10 }
+  ];
+
   function renderFactorBars(est) {
     if (!est || !est.factors) { $("factorBars").innerHTML = ""; return; }
-    var rows = QUESTIONS.filter(function (q) { return q.bar; }).map(function (q) {
-      var f = q.id === "mix" ? est.factors.mix : est.factors[q.id];
+    $("factorBars").innerHTML = FACTOR_LABELS.map(function (fl) {
+      var f = est.factors[fl.key];
       var color = f >= 0.8 ? "#2e9e5b" : f >= 0.55 ? "#e9a725" : "#e8453c";
       return '<div class="fbar-row">' +
-        '<span class="mono-label">' + q.bar + "</span>" +
-        '<span class="fbar-weight">' + q.weight + "% of score</span>" +
+        '<span class="mono-label">' + fl.label + "</span>" +
+        '<span class="fbar-weight">' + fl.weight + "% of score</span>" +
         '<div class="fbar-track"><div class="fbar-fill" style="width:' +
           Math.round(f * 100) + "%;background:" + color + '"></div></div></div>';
     }).join("");
-    $("factorBars").innerHTML = rows;
   }
 
   function renderEstimate() {
-    var noCredit = answers.has === "no";
-    QUESTIONS.forEach(function (q) {
-      if (q.id !== "has") $("qc-" + q.id).style.display = noCredit ? "none" : "";
-    });
+    var noCredit = code("has") === "no";
     $("resultCard").hidden = noCredit;
     $("starterCard").hidden = !noCredit;
 
@@ -334,49 +594,61 @@
 
   function renderTips(est, noCredit) {
     var tips = [];
+    var reportsSeen = code("reports") === "yes";
 
     if (noCredit) {
       tips.push(
         { impact: 3, color: "blue", suit: "♠", title: "Start your file — the free way",
-          body: "A secured card or a credit-builder loan at a local credit union starts the clock. Six months of on-time payments and your first score appears. The steps are on the right (or above, on a phone)." },
+          body: "A secured card or a credit-builder loan at a local credit union starts the clock. Six months of on-time payments and your first score appears. The five steps are in the Estimate tab." },
         { impact: 2, color: "green", suit: "♣", title: "Report the bills you already pay",
           body: "Free tools like Experian Boost can count your utilities, phone, and streaming payments. Some rent-reporting services add your rent. Free lift, no new debt." }
       );
     } else if (est) {
       var f = est.factors;
-      if (f.payment < 1)
-        tips.push({ impact: 3, color: "red", suit: "♥", title: "Make on-time automatic",
+      var autopay = code("autopay");
+      var carries = code("payfull") === "some" || code("payfull") === "lot";
+
+      if (val("late") < 1 || autopay === "no" || autopay === "some")
+        tips.push({ impact: (val("late") < 1 || autopay === "no") ? 3 : 2, color: "red", suit: "♥",
+          title: "Make on-time automatic",
           body: "Payment history is 35% of your score — the biggest lever there is. Set autopay for at least the minimum on every account, then pay extra by hand. Every on-time month quietly outvotes an old late." });
-      if (f.payment <= 0.15)
+      if (code("coll") === "unpaid")
         tips.push({ impact: 3, color: "red", suit: "♥", title: "Deal with the collection — with a plan",
-          body: "First make them prove it’s yours (a free “debt validation” letter — templates at <a href='https://www.consumerfinance.gov/consumer-tools/debt-collection/' target='_blank' rel='noopener'>consumerfinance.gov</a>). If it’s real, negotiate — ask about pay-for-delete — or get a free nonprofit counselor via NFCC below." });
-      if (f.util <= 0.55 && !answers.noCards)
-        tips.push({ impact: 3, color: "blue", suit: "♠", title: "Get card balances under 30% — then under 10%",
-          body: "Utilization is 30% of your score and the <i>fastest</i> lever: it resets with every statement, no memory. Pay before the statement date, ask for a limit raise (request a soft pull), and watch this one move in 1–2 months." });
-      if (answers.noCards)
+          body: "First make them prove it’s yours (a free “debt validation” letter — templates at <a href='https://www.consumerfinance.gov/consumer-tools/debt-collection/' target='_blank' rel='noopener'>consumerfinance.gov</a>). If it’s real, negotiate — ask about pay-for-delete — or get a free nonprofit counselor via NFCC in The free stuff." });
+      if (hasCards() && val("maxed") != null && val("maxed") < 1)
+        tips.push({ impact: 3, color: "blue", suit: "♠", title: "Rescue the maxed-out card first",
+          body: "Scoring looks at each card, not just the total — one card above 90% stings even when the rest are low. Push it under 90%, then under 50%, before spreading payments anywhere else." });
+      if (hasCards() && val("util") != null && val("util") <= 0.55)
+        tips.push({ impact: 3, color: "blue", suit: "♠", title: "Get balances under 30% — then under 10%",
+          body: "Utilization is 30% of your score and the <i>fastest</i> lever: it resets with every statement, no memory. Pay before the statement date, ask for a limit raise (request a soft pull), and watch this move in 1–2 months." });
+      else if (carries)
+        tips.push({ impact: 2, color: "blue", suit: "♠", title: "Pay before the statement closes",
+          body: "The balance on your statement is what gets reported — even if you pay in full later. A payment a few days before the closing date makes your utilization look as low as it really is." });
+      if (!hasCards())
         tips.push({ impact: 2, color: "blue", suit: "♠", title: "Add one low-cost card to the file",
           body: "A no-fee or secured card, used lightly and paid in full, feeds the two biggest score ingredients every single month. Keep it forever — it becomes your “oldest account.”" });
-      if (f.age < 0.7)
+      if (val("oldest") != null && val("oldest") < 0.7)
         tips.push({ impact: 1, color: "yellow", suit: "♦", title: "Protect your oldest account",
           body: "Age is 15% and only time fixes it — so never close your oldest card in a spring-clean. Put a small subscription on it and autopay it. Time is on your side from here." });
-      if (f.newcredit <= 0.6)
+      if (val("inq") != null && val("inq") <= 0.6)
         tips.push({ impact: 2, color: "yellow", suit: "♦", title: "Pause new applications for 6 months",
           body: "Each hard pull dings a little, but several close together read as risk. Let them age — most inquiries stop counting after a year. (Checking your own score never counts.)" });
-      if (est.factors.mix < 0.75)
+      if (f.mix < 0.75)
         tips.push({ impact: 1, color: "green", suit: "♣", title: "Let your mix grow naturally",
           body: "Variety is only 10% — never take a loan just for the score. When life brings a car loan or similar anyway, it rounds out your file on its own." });
     }
 
     // the evergreen Lesko moves — always shown
     tips.push(
-      { impact: 2, color: "green", suit: "♣", title: "Pull your free reports — weekly if you like",
+      { impact: reportsSeen ? 2 : 3, color: "green", suit: "♣",
+        title: "Pull your free reports — weekly if you like",
         body: "Errors on reports are common and drag real scores down. <a href='https://www.annualcreditreport.com' target='_blank' rel='noopener'>AnnualCreditReport.com</a> gives you all three bureaus free every week, permanently. Dispute anything wrong — it’s free and it works." },
       { impact: 1, color: "yellow", suit: "♦", title: "Never pay to see your own number",
-        body: "Your bank app, Experian, or Credit Karma will show a score for $0. Log it below each month — the habit of watching is half the magic." }
+        body: "Your bank app, Experian, or Credit Karma will show a score for $0. Log it in My progress each month — the habit of watching is half the magic." }
     );
 
     if (!est && !noCredit)
-      tips.unshift({ impact: 2, color: "blue", suit: "♠", title: "Answer the six questions above",
+      tips.unshift({ impact: 2, color: "blue", suit: "♠", title: "Finish the questions in Estimate",
         body: "Your plan personalizes itself from your answers — biggest levers first. Honest guesses beat perfect numbers you don’t have." });
 
     tips.sort(function (a, b) { return b.impact - a.impact; });
@@ -551,15 +823,20 @@
 
   /* ========================================================== wiring */
 
-  renderQuestions();
-  readAnswers();
+  initTabs();
+  renderQuiz();
   renderEstimate();
   renderTracker();
   $("e-date").value = todayStr();
 
-  $("quizForm").addEventListener("change", function () {
-    readAnswers();
-    renderEstimate();
+  $("quizStage").addEventListener("change", onQuizChange);
+  $("quizNext").addEventListener("click", function () {
+    clearTimeout(advanceTimer);
+    goNext();
+  });
+  $("quizBack").addEventListener("click", function () {
+    clearTimeout(advanceTimer);
+    if (qIndex > 0) { qIndex -= 1; renderQuiz("back"); }
   });
 
   $("saveEstimate").addEventListener("click", function () {
@@ -568,7 +845,7 @@
     addEntry({ id: uid(), date: todayStr(), score: est.mid,
                source: "This estimator", note: "estimated " + est.lo + "–" + est.hi });
     toast("Estimate logged in My progress");
-    document.getElementById("progress").scrollIntoView({ behavior: "smooth" });
+    switchTab("progress");
   });
 
   $("entryForm").addEventListener("submit", function (ev) {

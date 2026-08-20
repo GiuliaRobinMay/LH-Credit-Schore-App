@@ -6,7 +6,7 @@
 <title>Lesko Help — Credit Score Coach</title>
 <meta name="description" content="A free, private credit-score coach from the Lesko Help community. Estimate your score, get a plan, track your climb — no sign-up, no SSN, nothing leaves your device.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>?</text></svg>">
-<link rel="stylesheet" href="assets/styles.css?v=1">
+<link rel="stylesheet" href="assets/styles.css?v=2">
 </head>
 <body>
 
@@ -23,44 +23,52 @@
     </div>
   </header>
 
-  <!-- ------------------------------------------------------------ hero -->
-  <section class="hero">
-    <h1>Know your number.<br><em>Grow</em> your number.</h1>
-    <p class="hero-copy">
-      A free, private credit-score coach from the Lesko Help community.
-      Estimate where you stand, get a plan built from your answers, and track
-      your climb — month by month, win by win.
-    </p>
-    <div class="pledge" role="note">
-      <span class="pledge-lock" aria-hidden="true">🔒</span>
-      <span><b>100% private, by design.</b> No sign-up. No SSN — ever. Nothing you
-      type leaves this device: it is stored in your own browser only, and you can
-      export or erase it any time.</span>
+  <!-- -------------------------------------------------------- masthead -->
+  <section class="masthead">
+    <div class="masthead-copy">
+      <h1>Know your number. <em>Grow</em> your number.</h1>
+      <p class="hero-copy">A free, private credit-score coach from the Lesko Help community.</p>
     </div>
-    <nav class="jump" aria-label="Sections">
-      <a class="btn ghost" href="#estimate">01 · Estimate</a>
-      <a class="btn ghost" href="#plan">02 · Action plan</a>
-      <a class="btn ghost" href="#progress">03 · My progress</a>
-      <a class="btn ghost" href="#free">04 · The free stuff</a>
-      <a class="btn ghost" href="#privacy">05 · Privacy</a>
-    </nav>
+    <aside class="side-note" role="note">
+      <span class="mono-label">🔒 100% private</span>
+      <p>No sign-up. No SSN — ever. Everything stays on your device.
+      <a href="#privacy" class="tablink" data-tab="privacy">Details</a></p>
+    </aside>
   </section>
 
-  <!-- -------------------------------------------------------- estimator -->
-  <section class="section" id="estimate">
-    <div class="section-head">
-      <span class="mono-label">01 · estimate</span>
+  <!-- ------------------------------------------------------------ tabs -->
+  <nav class="tabbar" role="tablist" aria-label="App sections">
+    <button class="tab" role="tab" id="tab-estimate" data-tab="estimate" aria-controls="panel-estimate">01 · Estimate</button>
+    <button class="tab" role="tab" id="tab-plan" data-tab="plan" aria-controls="panel-plan">02 · Action plan</button>
+    <button class="tab" role="tab" id="tab-progress" data-tab="progress" aria-controls="panel-progress">03 · My progress</button>
+    <button class="tab" role="tab" id="tab-free" data-tab="free" aria-controls="panel-free">04 · The free stuff</button>
+    <button class="tab" role="tab" id="tab-privacy" data-tab="privacy" aria-controls="panel-privacy">05 · Privacy</button>
+  </nav>
+
+  <!-- ================================================= panel: estimate -->
+  <section class="panel" id="panel-estimate" role="tabpanel" aria-labelledby="tab-estimate">
+    <div class="section-head slim">
       <h2>Where am I <em>now?</em></h2>
       <p class="section-copy">
-        Answer a few questions — honest guesses are fine. You get an estimated
-        score range, updated live, using the same five ingredients FICO
-        publishes. This is an educational estimate, not a credit pull: nobody is
-        checked, nothing is recorded anywhere but here.
+        One question at a time — honest guesses are fine. Modeled on the standard
+        US estimators, using FICO&rsquo;s published recipe. Educational estimate,
+        not a credit pull: nobody is checked, nothing leaves this page.
       </p>
     </div>
 
     <div class="estimator">
-      <form class="questions" id="quizForm" autocomplete="off"></form>
+      <div class="quiz" id="quiz">
+        <div class="quiz-top">
+          <span class="mono-label" id="quizCount">Question 1</span>
+          <div class="progress-track"><div class="progress-fill" id="quizProgress"></div></div>
+        </div>
+        <div class="quiz-stage" id="quizStage"></div>
+        <div class="quiz-nav">
+          <button type="button" class="btn ghost" id="quizBack">&larr; Back</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn" id="quizNext">Next &rarr;</button>
+        </div>
+      </div>
 
       <aside class="result-panel" aria-live="polite">
         <div class="result-card" id="resultCard">
@@ -72,7 +80,7 @@
           <p class="fine">
             Estimate only — real scores vary by bureau and model, typically
             ±25&nbsp;points around a range like this. See
-            <a href="#privacy">how this is calculated</a>.
+            <a href="#privacy" class="tablink" data-tab="privacy">how this is calculated</a>.
           </p>
         </div>
 
@@ -89,21 +97,21 @@
             <li><b>Report the bills you already pay</b> — free tools like Experian Boost
                 count utilities and streaming; some services report rent.</li>
             <li><b>Wait about six months</b> of on-time payments — that&rsquo;s when your
-                first score is born. Then come back and track it below.</li>
+                first score is born. Then come back and track it in
+                <a href="#progress" class="tablink" data-tab="progress">My progress</a>.</li>
           </ol>
         </div>
       </aside>
     </div>
   </section>
 
-  <!-- ------------------------------------------------------------ plan -->
-  <section class="section" id="plan">
-    <div class="section-head">
-      <span class="mono-label">02 · action plan</span>
+  <!-- ===================================================== panel: plan -->
+  <section class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan">
+    <div class="section-head slim">
       <h2>What do I <em>do</em> about it?</h2>
-      <p class="section-copy" id="planIntro">
-        Your answers above become your plan below — biggest levers first.
-        Everything here is free to do.
+      <p class="section-copy">
+        Your answers in <a href="#estimate" class="tablink" data-tab="estimate">Estimate</a>
+        become your plan — biggest levers first. Everything here is free to do.
       </p>
     </div>
     <div class="tips" id="tipGrid"></div>
@@ -116,13 +124,13 @@
     </div>
   </section>
 
-  <!-- -------------------------------------------------------- progress -->
-  <section class="section" id="progress">
-    <div class="section-head">
-      <span class="mono-label">03 · my progress</span>
+  <!-- ================================================= panel: progress -->
+  <section class="panel" id="panel-progress" role="tabpanel" aria-labelledby="tab-progress">
+    <div class="section-head slim">
       <h2>Watch it <em>climb.</em></h2>
       <p class="section-copy">
-        Log your real score whenever you check it (free — see below) and watch the
+        Log your real score whenever you check it (free — see
+        <a href="#free" class="tablink" data-tab="free">the free stuff</a>) and watch the
         line move. Tip: scores differ between apps and bureaus, so track the
         <i>same source</i> over time for a fair trend.
       </p>
@@ -184,10 +192,9 @@
     </div>
   </section>
 
-  <!-- ------------------------------------------------------------ free -->
-  <section class="section" id="free">
-    <div class="section-head">
-      <span class="mono-label">04 · the free stuff corner</span>
+  <!-- ===================================================== panel: free -->
+  <section class="panel" id="panel-free" role="tabpanel" aria-labelledby="tab-free">
+    <div class="section-head slim">
       <h2>Never pay to see <em>your own</em> credit.</h2>
       <p class="section-copy">
         The Lesko rule: if the government or the law already gives it away,
@@ -228,10 +235,9 @@
     </div>
   </section>
 
-  <!-- --------------------------------------------------------- privacy -->
-  <section class="section" id="privacy">
-    <div class="section-head">
-      <span class="mono-label">05 · privacy &amp; the fine print</span>
+  <!-- ================================================== panel: privacy -->
+  <section class="panel" id="panel-privacy" role="tabpanel" aria-labelledby="tab-privacy">
+    <div class="section-head slim">
       <h2>Your data stays <em>yours.</em></h2>
     </div>
     <div class="two-col">
@@ -262,10 +268,12 @@
           <tr><td>New credit</td><td class="w">10%</td></tr>
           <tr><td>Credit mix</td><td class="w">10%</td></tr>
         </table>
-        <p class="fine">Self-reported estimators like this one typically land within
-        20–30 points of a real score. It is an educational tool — not a FICO&reg;
-        Score, not a credit pull, and not financial advice. FICO is a registered
-        trademark of Fair Isaac Corporation.</p>
+        <p class="fine">Within each ingredient we weigh what FICO says matters —
+        how recent and severe late payments were, how close cards are to their
+        limits, how much of your loans is paid down. Self-reported estimators like
+        this typically land within 20–30 points of a real score. It is an
+        educational tool — not a FICO&reg; Score, not a credit pull, and not
+        financial advice. FICO is a registered trademark of Fair Isaac Corporation.</p>
       </div>
     </div>
   </section>
@@ -280,6 +288,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="assets/app.js?v=1"></script>
+<script src="assets/app.js?v=2"></script>
 </body>
 </html>
