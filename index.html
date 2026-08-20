@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesko Help — Credit Score Coach</title>
+<meta name="description" content="A free, private credit-score coach from the Lesko Help community. Estimate your score, get a plan, track your climb — no sign-up, no SSN, nothing leaves your device.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>?</text></svg>">
+<link rel="stylesheet" href="assets/styles.css?v=1">
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ---------------------------------------------------------- topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" title="Lesko Help">?</div>
+      <div class="brand-name"><i>Lesko</i><b>Help</b></div>
+    </div>
+    <div class="suits" aria-hidden="true">
+      <span>&spades;</span><span>&hearts;</span><span>&diams;</span><span>&clubs;</span>
+    </div>
+  </header>
+
+  <!-- ------------------------------------------------------------ hero -->
+  <section class="hero">
+    <h1>Know your number.<br><em>Grow</em> your number.</h1>
+    <p class="hero-copy">
+      A free, private credit-score coach from the Lesko Help community.
+      Estimate where you stand, get a plan built from your answers, and track
+      your climb — month by month, win by win.
+    </p>
+    <div class="pledge" role="note">
+      <span class="pledge-lock" aria-hidden="true">🔒</span>
+      <span><b>100% private, by design.</b> No sign-up. No SSN — ever. Nothing you
+      type leaves this device: it is stored in your own browser only, and you can
+      export or erase it any time.</span>
+    </div>
+    <nav class="jump" aria-label="Sections">
+      <a class="btn ghost" href="#estimate">01 · Estimate</a>
+      <a class="btn ghost" href="#plan">02 · Action plan</a>
+      <a class="btn ghost" href="#progress">03 · My progress</a>
+      <a class="btn ghost" href="#free">04 · The free stuff</a>
+      <a class="btn ghost" href="#privacy">05 · Privacy</a>
+    </nav>
+  </section>
+
+  <!-- -------------------------------------------------------- estimator -->
+  <section class="section" id="estimate">
+    <div class="section-head">
+      <span class="mono-label">01 · estimate</span>
+      <h2>Where am I <em>now?</em></h2>
+      <p class="section-copy">
+        Answer a few questions — honest guesses are fine. You get an estimated
+        score range, updated live, using the same five ingredients FICO
+        publishes. This is an educational estimate, not a credit pull: nobody is
+        checked, nothing is recorded anywhere but here.
+      </p>
+    </div>
+
+    <div class="estimator">
+      <form class="questions" id="quizForm" autocomplete="off"></form>
+
+      <aside class="result-panel" aria-live="polite">
+        <div class="result-card" id="resultCard">
+          <span class="mono-label">Your estimated range</span>
+          <div class="gauge-box" id="gaugeBox"></div>
+          <div class="band-line" id="bandLine"></div>
+          <div class="factor-bars" id="factorBars"></div>
+          <button type="button" class="btn" id="saveEstimate" hidden>Save estimate to my progress</button>
+          <p class="fine">
+            Estimate only — real scores vary by bureau and model, typically
+            ±25&nbsp;points around a range like this. See
+            <a href="#privacy">how this is calculated</a>.
+          </p>
+        </div>
+
+        <div class="result-card starter" id="starterCard" hidden>
+          <span class="mono-label">No score yet? No problem.</span>
+          <h3>You may be &ldquo;credit&nbsp;invisible&rdquo; — here&rsquo;s the free way in.</h3>
+          <ol class="starter-list">
+            <li><b>Open a secured card</b> at a bank or credit union — a small refundable
+                deposit becomes your limit.</li>
+            <li><b>Or a credit-builder loan</b> — many credit unions and CDFIs offer them
+                for a few dollars a month.</li>
+            <li><b>Ask family</b> to add you as an <b>authorized user</b> on an old,
+                well-paid card. You inherit its history.</li>
+            <li><b>Report the bills you already pay</b> — free tools like Experian Boost
+                count utilities and streaming; some services report rent.</li>
+            <li><b>Wait about six months</b> of on-time payments — that&rsquo;s when your
+                first score is born. Then come back and track it below.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ plan -->
+  <section class="section" id="plan">
+    <div class="section-head">
+      <span class="mono-label">02 · action plan</span>
+      <h2>What do I <em>do</em> about it?</h2>
+      <p class="section-copy" id="planIntro">
+        Your answers above become your plan below — biggest levers first.
+        Everything here is free to do.
+      </p>
+    </div>
+    <div class="tips" id="tipGrid"></div>
+    <div class="note community-note">
+      <b>Why this matters on your grant journey:</b> grants never check your credit —
+      but a better score makes everything <i>around</i> the grant cheaper: housing,
+      car insurance, utility deposits, business loans. Stack the free money <i>and</i>
+      the good score. Share your wins with the
+      <a href="https://lesko-help-2.mn.co/" target="_blank" rel="noopener">Lesko Help community</a>.
+    </div>
+  </section>
+
+  <!-- -------------------------------------------------------- progress -->
+  <section class="section" id="progress">
+    <div class="section-head">
+      <span class="mono-label">03 · my progress</span>
+      <h2>Watch it <em>climb.</em></h2>
+      <p class="section-copy">
+        Log your real score whenever you check it (free — see below) and watch the
+        line move. Tip: scores differ between apps and bureaus, so track the
+        <i>same source</i> over time for a fair trend.
+      </p>
+    </div>
+
+    <div class="stats" id="statRow">
+      <div class="stat"><span class="mono-label">Latest score</span><b id="statLatest">—</b></div>
+      <div class="stat"><span class="mono-label">Change so far</span><b id="statChange">—</b></div>
+      <div class="stat goal-stat">
+        <span class="mono-label">My goal</span>
+        <div class="goal-edit">
+          <input type="number" id="goalInput" min="300" max="850" step="5" inputmode="numeric" aria-label="Goal score">
+          <b id="statToGoal">—</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div id="chartBox" class="chart-box" role="img" aria-label="Score history chart"></div>
+      <p class="chart-empty" id="chartEmpty">No entries yet — add your first score below and the chart appears.</p>
+    </div>
+
+    <form class="entry-form" id="entryForm">
+      <div class="field">
+        <label class="mono-label" for="e-date">Date</label>
+        <input type="date" id="e-date" required>
+      </div>
+      <div class="field">
+        <label class="mono-label" for="e-score">Score</label>
+        <input type="number" id="e-score" min="300" max="850" required placeholder="e.g. 645" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label class="mono-label" for="e-source">Where you saw it</label>
+        <select id="e-source">
+          <option>My bank&rsquo;s app</option>
+          <option>Credit Karma</option>
+          <option>Experian app</option>
+          <option>myFICO</option>
+          <option>A lender</option>
+          <option>This estimator</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label class="mono-label" for="e-note">Note (optional)</label>
+        <input type="text" id="e-note" placeholder="e.g. paid card under 30%" maxlength="120">
+      </div>
+      <button type="submit" class="btn">+ Log score</button>
+    </form>
+
+    <div class="entries" id="entryList"></div>
+
+    <div class="data-tools">
+      <span class="mono-label">Your data, your rules:</span>
+      <button type="button" class="btn ghost" id="exportBtn">Export backup</button>
+      <label class="btn ghost" for="importFile" id="importLabel">Import backup</label>
+      <input type="file" id="importFile" accept="application/json" hidden>
+      <button type="button" class="btn danger" id="wipeBtn">Erase everything</button>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ free -->
+  <section class="section" id="free">
+    <div class="section-head">
+      <span class="mono-label">04 · the free stuff corner</span>
+      <h2>Never pay to see <em>your own</em> credit.</h2>
+      <p class="section-copy">
+        The Lesko rule: if the government or the law already gives it away,
+        don&rsquo;t buy it. All of these are free, official, and safe.
+      </p>
+    </div>
+    <div class="resources">
+      <a class="res-card t-blue" href="https://www.annualcreditreport.com" target="_blank" rel="noopener">
+        <span class="res-suit" aria-hidden="true">&spades;</span>
+        <span class="badge free-badge">Free · official</span>
+        <h3>AnnualCreditReport.com</h3>
+        <p>Your full report from all three bureaus, free <b>every week</b> — now permanent.
+        The only federally authorized site. Check for errors; they are common.</p>
+      </a>
+      <a class="res-card t-red" href="https://www.consumerfinance.gov/complaint/" target="_blank" rel="noopener">
+        <span class="res-suit" aria-hidden="true">&hearts;</span>
+        <span class="badge free-badge">Free · government</span>
+        <h3>CFPB — dispute &amp; complain</h3>
+        <p>Found an error, or a bureau ignores your dispute? The Consumer Financial
+        Protection Bureau has free letter templates and a complaint tool that
+        companies actually answer.</p>
+      </a>
+      <a class="res-card t-green" href="https://www.nfcc.org" target="_blank" rel="noopener">
+        <span class="res-suit" aria-hidden="true">&clubs;</span>
+        <span class="badge free-badge">Free · nonprofit</span>
+        <h3>NFCC credit counseling</h3>
+        <p>Drowning in debt? Nonprofit counselors (not the late-night-TV kind) give
+        free or low-cost sessions and real debt-management plans.</p>
+      </a>
+      <div class="res-card t-yellow">
+        <span class="res-suit" aria-hidden="true">&diams;</span>
+        <span class="badge free-badge">Free · everyday</span>
+        <h3>Your score, for free</h3>
+        <p>Most bank and card apps now show a free score, and Experian and Credit
+        Karma show one for nothing. Never pay a &ldquo;credit monitoring&rdquo;
+        subscription just to peek at your own number.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- --------------------------------------------------------- privacy -->
+  <section class="section" id="privacy">
+    <div class="section-head">
+      <span class="mono-label">05 · privacy &amp; the fine print</span>
+      <h2>Your data stays <em>yours.</em></h2>
+    </div>
+    <div class="two-col">
+      <div class="privacy-card">
+        <h3>Private by design</h3>
+        <ul class="check-list">
+          <li>No account, no login, no email — you just use it.</li>
+          <li>We never ask for your SSN, date of birth, or account numbers. No legit
+              estimator needs them — be suspicious of any that does.</li>
+          <li>Everything you type is saved in <b>your browser only</b>
+              (&ldquo;localStorage&rdquo;). There is no server, no database, no
+              analytics, no cookies.</li>
+          <li>&ldquo;Export backup&rdquo; saves a file to your device;
+              &ldquo;Erase everything&rdquo; really erases everything.</li>
+          <li>Heads-up: it stays on <i>this</i> device &amp; browser — use
+              export/import to move to another one, and avoid saving on a shared
+              or public computer.</li>
+        </ul>
+      </div>
+      <div class="privacy-card">
+        <h3>How the estimate works</h3>
+        <p>FICO publishes the recipe, so we use it — weighted exactly like the real
+        thing, fed by your answers instead of a credit pull:</p>
+        <table class="weights">
+          <tr><td>Payment history</td><td class="w">35%</td></tr>
+          <tr><td>Amounts owed (utilization)</td><td class="w">30%</td></tr>
+          <tr><td>Length of credit history</td><td class="w">15%</td></tr>
+          <tr><td>New credit</td><td class="w">10%</td></tr>
+          <tr><td>Credit mix</td><td class="w">10%</td></tr>
+        </table>
+        <p class="fine">Self-reported estimators like this one typically land within
+        20–30 points of a real score. It is an educational tool — not a FICO&reg;
+        Score, not a credit pull, and not financial advice. FICO is a registered
+        trademark of Fair Isaac Corporation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- footer -->
+  <footer class="foot">
+    <div class="mono-label">Lesko Help &middot; credit score coach &middot; free, like it should be</div>
+    <div class="foot-suit" title="?">?</div>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="assets/app.js?v=1"></script>
+</body>
+</html>
