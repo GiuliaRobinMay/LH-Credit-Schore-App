@@ -21,8 +21,8 @@ action plan built from your answers, and track your climb over time —
    and a goal line, celebrate the climb.
 4. **The free stuff corner** — the official free resources, Lesko style:
    [AnnualCreditReport.com](https://www.annualcreditreport.com) (free weekly
-   reports from all three bureaus, now permanent), CFPB dispute tools, NFCC
-   nonprofit credit counseling.
+   reports from all three bureaus, now permanent) and NFCC nonprofit credit
+   counseling.
 
 ## Privacy model (the whole point)
 

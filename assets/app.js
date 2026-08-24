@@ -614,7 +614,7 @@
           body: "Payment history is 35% of your score — the biggest lever there is. Set autopay for at least the minimum on every account, then pay extra by hand. Every on-time month quietly outvotes an old late." });
       if (code("coll") === "unpaid")
         tips.push({ impact: 3, color: "red", suit: "♥", title: "Deal with the collection — with a plan",
-          body: "First make them prove it’s yours (a free “debt validation” letter — templates at <a href='https://www.consumerfinance.gov/consumer-tools/debt-collection/' target='_blank' rel='noopener'>consumerfinance.gov</a>). If it’s real, negotiate — ask about pay-for-delete — or get a free nonprofit counselor via NFCC in The free stuff." });
+          body: "First make them prove it’s yours — send a written “debt validation” request before paying a dime. If it’s real, negotiate — ask about pay-for-delete — or get a free nonprofit counselor via NFCC in The free stuff." });
       if (hasCards() && val("maxed") != null && val("maxed") < 1)
         tips.push({ impact: 3, color: "blue", suit: "♠", title: "Rescue the maxed-out card first",
           body: "Scoring looks at each card, not just the total — one card above 90% stings even when the rest are low. Push it under 90%, then under 50%, before spreading payments anywhere else." });
